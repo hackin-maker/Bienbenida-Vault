@@ -1,0 +1,1545 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Vault - Gestor de Contraseñas Seguro</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap');
+        @import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&display=swap');
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            /* Space Theme Colors */
+            --primary-gradient: linear-gradient(135deg, #7F00FF 0%, #E100FF 50%, #00E1FF 100%); /* Cosmic Purple/Pink/Blue */
+            --bg-gradient: linear-gradient(180deg, #000010 0%, #020024 25%, #0b003a 50%, #1c0050 100%); /* Deep space blue/black */
+            --glass-bg: rgba(15, 23, 42, 0.5); /* Darker glass, nebula hint */
+            --glass-border: rgba(56, 189, 248, 0.2); /* Light blueish border for glass */
+            
+            --text-primary: #E0E6F1; /* Bright off-white for primary text */
+            --text-secondary: #A8B2D1; /* Lighter blue/gray for secondary */
+            --text-muted: #7683A0;     /* Muted blue/gray */
+            
+            --accent-purple: #9D00FF; /* Vibrant Purple */
+            --accent-purple-rgb: 157, 0, 255;
+            --accent-blue: #00BFFF;   /* Deep Sky Blue */
+            --accent-blue-rgb: 0, 191, 255;
+            --accent-pink: #E100FF;   /* Vibrant Pink */
+            --accent-pink-rgb: 225, 0, 255;
+
+            --success-green: #00FFA3; /* More vibrant green for space */
+            --success-green-rgb: 0, 255, 163;
+
+            /* Corporate Colors (less emphasis now, but can be used for specific elements if needed) */
+            --corporate-blue-dark: #1E293B; /* Adjusted for darker theme */
+            --corporate-gray-light: #D1D5DB;
+            --corporate-gray-medium: #6B7280;
+            --corporate-gray-dark: #374151;
+            --corporate-gray-dark-rgb: 55, 65, 81;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background: var(--bg-gradient);
+            min-height: 100vh;
+            color: var(--text-primary);
+            overflow-x: hidden;
+            position: relative;
+            line-height: 1.7; /* Improved readability */
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+        }
+
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: 
+                radial-gradient(circle at 15% 25%, rgba(var(--accent-purple-rgb), 0.05) 0%, transparent 40%), /* Toned down */
+                radial-gradient(circle at 85% 75%, rgba(var(--accent-blue-rgb), 0.03) 0%, transparent 40%), /* Toned down */
+                radial-gradient(circle at 50% 50%, rgba(var(--accent-purple-rgb), 0.02) 0%, transparent 30%); /* Toned down */
+            z-index: -1; /* Behind starfield */
+            animation: backgroundShift 25s ease-in-out infinite; /* Slightly slower */
+        }
+
+        @keyframes backgroundShift {
+            0%, 100% { transform: translate(0, 0) scale(1); }
+            25% { transform: translate(-1%, -0.5%) scale(1.02); }
+            50% { transform: translate(0.5%, 1%) scale(1); }
+            75% { transform: translate(-0.5%, -1%) scale(1.02); }
+        }
+
+        /* Starfield Effect */
+        #starfield { 
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            z-index: 0; /* Behind all content but before body::before */
+        }
+
+        .stars, .stars2, .stars3 {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: transparent;
+            --star-color-1: #FFFFFF;
+            --star-color-2: #E0E6F1; /* Off-white */
+            --star-color-3: #A8B2D1; /* Light blue/gray */
+        }
+
+        /* Smallest stars, most numerous */
+        .stars {
+            background-image: 
+                radial-gradient(1px 1px at 20px 30px, var(--star-color-1), transparent),
+                radial-gradient(1px 1px at 40px 70px, var(--star-color-2), transparent),
+                radial-gradient(1px 1px at 90px 40px, var(--star-color-1), transparent),
+                radial-gradient(1px 1px at 130px 80px, var(--star-color-1), transparent),
+                radial-gradient(1px 1px at 160px 120px, var(--star-color-2), transparent),
+                radial-gradient(1.5px 1.5px at 100px 150px, var(--star-color-1), transparent),
+                radial-gradient(1px 1px at 200px 200px, var(--star-color-1), transparent),
+                radial-gradient(1.5px 1.5px at 250px 100px, var(--star-color-1), transparent),
+                radial-gradient(1px 1px at 300px 50px, var(--star-color-2), transparent);
+            background-size: 250px 250px; 
+            animation: moveStars 200s linear infinite; /* Slower animation for distant stars */
+        }
+
+        /* Medium stars, less numerous */
+        .stars2 {
+            background-image:
+                radial-gradient(1.5px 1.5px at 50px 100px, var(--star-color-1), transparent),
+                radial-gradient(2px 2px at 150px 50px, var(--star-color-1), transparent),
+                radial-gradient(1.5px 1.5px at 200px 150px, var(--star-color-2), transparent),
+                radial-gradient(2px 2px at 280px 80px, var(--star-color-1), transparent),
+                radial-gradient(1.5px 1.5px at 350px 220px, var(--star-color-3), transparent);
+            background-size: 350px 350px; 
+            animation: moveStars 150s linear infinite; /* Medium speed */
+        }
+
+        /* Largest stars, least numerous */
+        .stars3 {
+            background-image:
+                radial-gradient(2.5px 2.5px at 100px 200px, var(--star-color-1), transparent),
+                radial-gradient(2px 2px at 250px 280px, var(--star-color-2), transparent),
+                radial-gradient(2.5px 2.5px at 350px 100px, var(--star-color-1), transparent),
+                radial-gradient(3px 3px at 450px 180px, var(--star-color-3), transparent);
+            background-size: 450px 450px; 
+            animation: moveStars 100s linear infinite; /* Faster speed for closer stars */
+        }
+        
+        @keyframes moveStars {
+            from {transform: translateY(0px);}
+            to {transform: translateY(-500px);} 
+        }
+
+        /* Spaceship Styles */
+        .spaceship-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none; /* Important so they don't interfere with clicks */
+            z-index: 1; /* Above starfield, below main content */
+            overflow: hidden;
+        }
+
+        .spaceship {
+            position: absolute;
+            width: 50px; /* Adjust size as needed */
+            height: 20px; /* Adjust size as needed */
+            background: linear-gradient(to top, #777, #ccc); /* Simple metallic look */
+            border-radius: 50% 50% 10px 10px / 100% 100% 20% 20%;
+            box-shadow: 0 0 5px #fff, 0 0 10px var(--accent-blue); /* Engine glow */
+        }
+
+        .spaceship::before { /* Cockpit */
+            content: '';
+            position: absolute;
+            top: 3px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 12px;
+            height: 6px;
+            background: var(--accent-blue);
+            border-radius: 3px 3px 0 0;
+            opacity: 0.8;
+        }
+         .spaceship::after { /* Engine trail */
+            content: '';
+            position: absolute;
+            top: 50%;
+            right: -20px; /* Trail behind */
+            transform: translateY(-50%);
+            width: 25px;
+            height: 4px;
+            background: linear-gradient(to right, rgba(var(--accent-pink-rgb),0.8), transparent);
+            border-radius: 2px;
+            opacity: 0; /* Hidden by default, shown during animation */
+        }
+
+
+        .ship1 {
+            top: 20%;
+            left: -60px; /* Start off-screen */
+            transform: rotate(-15deg);
+            animation: moveShip1 25s linear infinite 2s; /* Delay start */
+        }
+
+        .ship2 {
+            top: 70%;
+            left: -70px; /* Start off-screen */
+            width: 70px; /* Slightly larger */
+            height: 28px;
+            transform: rotate(5deg);
+            animation: moveShip2 35s linear infinite 5s; /* Different speed and delay */
+        }
+        .ship2 .spaceship::after { /* Target pseudo-element of child */
+             width: 35px;
+             height: 5px;
+             background: linear-gradient(to right, rgba(var(--accent-purple-rgb),0.7), transparent);
+        }
+
+        @keyframes moveShip1 {
+            0% { left: -60px; opacity: 1; transform: translateX(0vw) translateY(0vh) rotate(-15deg); }
+            2% { opacity: 1; } /* Ensure visible at start */
+            98% { opacity: 1; transform: translateX(105vw) translateY(-5vh) rotate(-10deg); } /* Adjusted path */
+            100% { left: 110vw; opacity: 0; transform: translateX(110vw) translateY(-5vh) rotate(-10deg); }
+        }
+
+        @keyframes moveShip2 {
+            0% { left: -70px; opacity: 1; transform: translateX(0vw) translateY(0vh) rotate(5deg); }
+            2% { opacity: 1; }
+            98% { opacity: 1; transform: translateX(105vw) translateY(5vh) rotate(10deg); } /* Adjusted path */
+            100% { left: 110vw; opacity: 0; transform: translateX(110vw) translateY(5vh) rotate(10deg); }
+        }
+
+        /* Ensure engine trail is always somewhat visible if ship is visible */
+        .spaceship::after {
+            opacity: 0.6; /* Default trail visibility */
+        }
+
+        .navbar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            z-index: 1000; /* Ensure navbar is above ships if they have higher z-index */
+            padding: 1.2rem 0; 
+            background: rgba(15, 23, 42, 0.6); 
+            backdrop-filter: blur(15px);
+            border-bottom: 1px solid var(--glass-border);
+            transition: background 0.3s ease, padding 0.3s ease;
+        }
+
+        .navbar.scrolled {
+            background: rgba(15, 23, 42, 0.85); 
+            padding: 0.8rem 0;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+        }
+
+        .nav-container {
+            max-width: 1280px; 
+            margin: 0 auto;
+            padding: 0 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .nav-logo {
+            display: flex;
+            align-items: center;
+            font-size: 1.6rem; 
+            font-weight: 800;
+            color: var(--text-primary);
+            text-decoration: none;
+            letter-spacing: 0.5px;
+        }
+
+        .nav-logo::before {
+            content: '🛡️';
+            margin-right: 0.6rem;
+            font-size: 1.3rem;
+        }
+
+        .nav-links {
+            display: flex;
+            gap: 2.5rem; 
+            list-style: none;
+        }
+
+        .nav-links a {
+            color: var(--text-secondary);
+            text-decoration: none;
+            font-weight: 500;
+            font-size: 0.95rem; 
+            transition: color 0.3s ease, transform 0.2s ease;
+            position: relative;
+        }
+        .nav-links a::after {
+            content: '';
+            position: absolute;
+            width: 0;
+            height: 2px;
+            bottom: -4px;
+            left: 50%;
+            transform: translateX(-50%);
+            background-color: var(--accent-purple);
+            transition: width 0.3s ease;
+        }
+
+        .nav-links a:hover {
+            color: var(--text-primary);
+            transform: translateY(-2px);
+        }
+        .nav-links a:hover::after {
+            width: 100%;
+        }
+
+
+        .hero-section {
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column; 
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            padding: 10rem 2rem 5rem; 
+            position: relative;
+            z-index: 2; 
+            overflow: hidden; 
+        }
+
+        .hero-container {
+            max-width: 1000px;
+            animation: heroFadeIn 1s ease-out 0.2s backwards; 
+        }
+
+        @keyframes heroFadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(40px) scale(0.98);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+            }
+        }
+
+        .dynamic-greeting {
+            opacity: 0.9;
+            color: var(--accent-blue); /* New color */
+            font-size: 1.8rem; /* Increased font size */
+            font-family: 'Share Tech Mono', monospace; /* New font */
+            font-weight: 400; /* Regular weight for mono is often better */
+            letter-spacing: 0.05em; /* Wider spacing for tech feel */
+            margin-bottom: 2rem; /* Adjusted margin */
+            margin-top: 0;
+            transition: opacity 0.4s, color 0.4s;
+            animation: greetingFadeIn 1s cubic-bezier(.25,.8,.25,1) 0.4s backwards;
+            background: rgba(var(--accent-blue-rgb), 0.08); /* New background */
+            border-radius: 8px; /* Sharper edges */
+            padding: 1rem 2rem; /* Adjusted padding */
+            box-shadow: 0 0 8px rgba(var(--accent-blue-rgb), 0.2); /* New shadow */
+            border: 1px solid rgba(var(--accent-blue-rgb), 0.4); /* New border */
+            text-shadow: 0 0 5px rgba(var(--accent-blue-rgb), 0.4); /* New text shadow */
+            display: inline-block;
+            max-width: 90%; /* Ensure it doesn't get too wide */
+            text-align: center; /* Center text if it wraps */
+        }
+        @media (max-width: 768px) {
+            .dynamic-greeting {
+                font-size: 1.2rem; /* Adjust for mobile, text is longer */
+                padding: 0.8rem 1.5rem; /* Adjusted padding for mobile */
+                letter-spacing: 0.03em;
+                max-width: 95%;
+            }
+        }
+        @keyframes greetingFadeIn {
+            0% { opacity: 0; transform: translateY(-15px) scale(0.95);}
+            100% { opacity: 0.9; transform: translateY(0) scale(1);}
+        }
+
+        .logo-section {
+            margin-bottom: 3rem; 
+        }
+
+        .logo {
+            width: 120px; 
+            height: 120px; 
+            background: var(--primary-gradient);
+            border-radius: 30px; 
+            margin: 0 auto 2.5rem; 
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 
+                0 20px 40px -15px rgba(var(--accent-purple-rgb), 0.4), 
+                0 0 0 1px rgba(255, 255, 255, 0.05), 
+                inset 0 1px 0 rgba(255, 255, 255, 0.1); 
+            animation: logoFloat 10s ease-in-out infinite; 
+            position: relative;
+            overflow: hidden;
+        }
+
+        .logo::before { 
+            content: '';
+            position: absolute;
+            top: -60%;
+            left: -60%;
+            width: 220%;
+            height: 220%;
+            background: conic-gradient(transparent, rgba(255, 255, 255, 0.08), transparent 30%);
+            animation: logoRotate 8s linear infinite; 
+        }
+
+        .logo::after { 
+            content: '';
+            position: absolute;
+            inset: 3px; 
+            background: var(--bg-gradient); 
+            border-radius: 27px; 
+            z-index: 1;
+        }
+
+        @keyframes logoFloat { 
+            0%, 100% { transform: translateY(0px) rotate(0deg) scale(1); }
+            25% { transform: translateY(-8px) rotate(0.5deg) scale(1.02); }
+            50% { transform: translateY(-4px) rotate(0deg) scale(1); }
+            75% { transform: translateY(-12px) rotate(-0.5deg) scale(1.02); }
+        }
+
+        @keyframes logoRotate {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .logo svg {
+            width: 60px; 
+            height: 60px; 
+            fill: var(--text-primary);
+            filter: drop-shadow(0 5px 10px rgba(0,0,0,0.25));
+            position: relative;
+            z-index: 2;
+        }
+        
+        .hero-pre-title { 
+            text-transform: uppercase;
+            letter-spacing: 0.12em; 
+            font-size: 0.85rem; 
+            font-weight: 600; 
+            margin-bottom: 0.8rem; 
+            color: var(--accent-purple);
+            animation: preTitleFadeIn 1s ease-out 0.6s backwards;
+        }
+
+        @keyframes preTitleFadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .hero-title {
+            font-size: clamp(2.8rem, 7vw, 5rem); 
+            font-weight: 800; 
+            background: linear-gradient(135deg, #FFFFFF 0%, #E0E7FF 60%, #C7D2FE 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 1.5rem; 
+            letter-spacing: -0.025em; 
+            line-height: 1.1; 
+            position: relative;
+        }
+
+        .hero-title::after { 
+            content: '';
+            position: absolute;
+            bottom: -8px; 
+            left: 50%;
+            transform: translateX(-50%);
+            width: 80px; 
+            height: 3px; 
+            background: var(--accent-purple); 
+            border-radius: 3px;
+            animation: titleUnderline 0.8s ease-out 0.8s backwards;
+        }
+
+        @keyframes titleUnderline {
+            from { width: 0; opacity: 0; }
+            to { width: 80px; opacity: 1; }
+        }
+
+        .hero-subtitle {
+            font-size: clamp(1.1rem, 2.5vw, 1.5rem); 
+            color: var(--text-secondary);
+            margin-bottom: 3rem; 
+            font-weight: 400;
+            line-height: 1.7; 
+            max-width: 650px; 
+            margin-left: auto;
+            margin-right: auto;
+            animation: subtitleFadeIn 1s ease-out 0.7s backwards; 
+        }
+
+        @keyframes subtitleFadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .instructions-container {
+            background: rgba(var(--corporate-gray-dark-rgb), 0.15); 
+            backdrop-filter: blur(10px); 
+            border-radius: 20px; 
+            padding: 3rem 2.5rem; 
+            margin: 3rem auto; 
+            max-width: 800px;
+            border: 1px solid var(--glass-border);
+            box-shadow: 
+                0 20px 40px -10px rgba(0,0,0,0.25), 
+                inset 0 1px 0 rgba(255, 255, 255, 0.05);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .instructions-container::before { 
+            display: none;
+        }
+
+        .instructions-title {
+            font-size: 2.2rem; 
+            font-weight: 700; 
+            color: var(--text-primary);
+            margin-bottom: 2.5rem; 
+            text-align: center;
+            position: relative;
+            letter-spacing: -0.01em;
+        }
+
+        .instructions-title::after { 
+            content: '❖'; 
+            color: var(--accent-purple);
+            position: absolute;
+            margin-left: 0.5rem;
+            top: 2px;
+            font-size: 1.3rem;
+            animation: sparkle 2.5s ease-in-out infinite;
+        }
+
+        @keyframes sparkle {
+            0%, 100% { transform: scale(1) rotate(0deg); opacity: 0.6; }
+            50% { transform: scale(1.15) rotate(90deg); opacity: 1; }
+        }
+
+        .instruction-step {
+            display: flex;
+            align-items: flex-start;
+            margin-bottom: 2.5rem; 
+            padding: 1.8rem; 
+            background: rgba(var(--corporate-gray-dark-rgb), 0.1); 
+            border-radius: 12px; 
+            border: 1px solid rgba(var(--glass-border-rgb), 0.15); 
+            transition: all 0.35s ease;
+            opacity: 0;
+            animation: stepSlideIn 0.7s ease-out both;
+        }
+        .instruction-step:last-child { margin-bottom: 0; }
+
+        .instruction-step:nth-child(1) { animation-delay: 0.2s; } 
+        .instruction-step:nth-child(2) { animation-delay: 0.35s; }
+        .instruction-step:nth-child(3) { animation-delay: 0.5s; }
+
+
+        .instruction-step:hover {
+            background: rgba(var(--corporate-gray-dark-rgb), 0.2);
+            transform: translateY(-4px) scale(1.01); 
+            box-shadow: 0 8px 25px -8px rgba(var(--accent-purple-rgb), 0.2);
+            border-color: rgba(var(--accent-purple-rgb),0.3);
+        }
+
+        @keyframes stepSlideIn {
+            from { opacity: 0; transform: translateX(-30px) scale(0.98); }
+            to { opacity: 1; transform: translateX(0) scale(1); }
+        }
+
+        .step-number {
+            width: 45px; 
+            height: 45px; 
+            background: var(--primary-gradient);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700; 
+            font-size: 1.2rem; 
+            margin-right: 1.5rem; 
+            flex-shrink: 0;
+            box-shadow: 0 6px 12px rgba(var(--accent-purple-rgb), 0.3); 
+            position: relative;
+            color: var(--text-primary); 
+        }
+
+        .step-number::after { 
+           display: none;
+        }
+
+        .step-content {
+            flex: 1;
+        }
+
+        .step-title {
+            font-size: 1.25rem; 
+            font-weight: 600; 
+            color: var(--text-primary);
+            margin-bottom: 0.5rem; 
+            letter-spacing: 0.01em;
+        }
+
+        .step-description {
+            color: var(--text-secondary);
+            line-height: 1.65; 
+            font-size: 1rem; 
+            font-weight: 400;
+        }
+
+        .features-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); 
+            gap: 2.5rem; 
+            margin: 6rem auto; 
+            max-width: 1200px; 
+            padding: 0 2rem;
+        }
+
+        .feature-card {
+            background: var(--glass-bg); 
+            backdrop-filter: blur(10px); 
+            border-radius: 16px; 
+            padding: 2.5rem 2rem; 
+            text-align: center;
+            border: 1px solid var(--glass-border);
+            transition: all 0.35s cubic-bezier(0.25, 0.8, 0.25, 1);
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.2); 
+        }
+
+        .feature-card::before { 
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -150%; 
+            width: 80%; 
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.04), transparent);
+            transition: left 0.7s ease; 
+        }
+
+        .feature-card:hover::before {
+            left: 150%; 
+        }
+
+        .feature-card:hover {
+            transform: translateY(-6px) scale(1.015); 
+            box-shadow: 0 12px 32px rgba(var(--accent-purple-rgb), 0.2); 
+            border-color: rgba(var(--accent-purple-rgb), 0.4); 
+        }
+
+        .feature-icon {
+            width: 70px; 
+            height: 70px; 
+            background: var(--primary-gradient);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 1.8rem; 
+            box-shadow: 0 8px 20px rgba(var(--accent-purple-rgb), 0.35); 
+            position: relative;
+            transition: transform 0.3s ease;
+        }
+        .feature-card:hover .feature-icon {
+            transform: scale(1.1) rotate(5deg); 
+        }
+
+        .feature-icon::after { 
+            display: none;
+        }
+
+        .feature-icon svg {
+            width: 35px; 
+            height: 35px; 
+            fill: var(--text-primary);
+            filter: drop-shadow(0 3px 6px rgba(0,0,0,0.2));
+        }
+
+        .feature-title {
+            font-size: 1.3rem; 
+            font-weight: 600; 
+            color: var(--text-primary);
+            margin-bottom: 0.8rem; 
+            letter-spacing: 0.01em;
+        }
+
+        .feature-description {
+            color: var(--text-secondary);
+            font-size: 0.95rem; 
+            line-height: 1.65; 
+            font-weight: 400;
+        }
+
+        .cta-section {
+            text-align: center;
+            margin: 7rem auto; 
+            padding: 5rem 2rem; 
+            max-width: 800px;
+            background: rgba(var(--corporate-gray-dark-rgb), 0.1); 
+            border-radius: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.15);
+        }
+
+        .cta-title {
+            font-size: clamp(2.2rem, 5vw, 2.8rem); 
+            font-weight: 700; 
+            color: var(--text-primary);
+            margin-bottom: 1.2rem; 
+            line-height: 1.25; 
+            letter-spacing: -0.01em;
+        }
+
+        .cta-subtitle {
+            font-size: 1.15rem; 
+            color: var(--text-secondary);
+            margin-bottom: 2.5rem; 
+            font-weight: 400;
+            line-height: 1.7; 
+            max-width: 600px; 
+            margin-left: auto;
+            margin-right: auto;
+        }
+
+        .cta-button {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center; 
+            background: var(--primary-gradient);
+            color: white;
+            border: none;
+            padding: 1.2rem 3.5rem; 
+            border-radius: 12px; 
+            font-size: 1.15rem; 
+            font-weight: 600; 
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+            box-shadow: 
+                0 8px 15px rgba(var(--accent-purple-rgb),0.2), 
+                inset 0 1px 0 rgba(255, 255, 255, 0.1); 
+            position: relative;
+            overflow: hidden;
+            margin-bottom: 2.5rem; 
+            text-decoration: none;
+            font-family: inherit;
+        }
+
+        .cta-button::before { 
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 60%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.15), transparent);
+            transition: left 0.5s ease;
+        }
+
+        .cta-button:hover::before {
+            left: 100%;
+        }
+
+        .cta-button:hover {
+            transform: translateY(-3px) scale(1.03); 
+            box-shadow: 
+                0 12px 25px rgba(var(--accent-purple-rgb),0.3), 
+                inset 0 1px 0 rgba(255, 255, 255, 0.15);
+        }
+
+        .cta-button:active {
+            transform: translateY(-1px) scale(1.01); 
+        }
+
+        .button-text {
+            margin-right: 0.8rem; 
+        }
+
+        .button-icon {
+            width: 22px; 
+            height: 22px; 
+            fill: none;
+            stroke: currentColor;
+            stroke-width: 2.5;
+            transition: transform 0.25s ease;
+        }
+
+        .cta-button:hover .button-icon {
+            transform: translateX(5px); 
+        }
+
+        .security-badges {
+            display: flex;
+            justify-content: center;
+            gap: 1.5rem; 
+            flex-wrap: wrap;
+            margin-top: 3rem; 
+        }
+
+        .security-badge {
+            display: flex;
+            align-items: center;
+            background: rgba(var(--corporate-gray-dark-rgb), 0.5); 
+            border: 1px solid var(--corporate-gray-medium);
+            color: var(--corporate-gray-light);
+            padding: 0.8rem 1.5rem; 
+            border-radius: 10px; 
+            font-size: 0.9rem; 
+            font-weight: 500; 
+            transition: all 0.3s ease;
+        }
+
+        .security-badge:hover {
+            background: rgba(var(--corporate-gray-dark-rgb), 0.7);
+            transform: translateY(-3px);
+            box-shadow: 0 6px 15px -5px rgba(var(--corporate-gray-dark-rgb), 0.3);
+            border-color: var(--corporate-gray-light);
+        }
+
+        .security-badge svg {
+            width: 20px; 
+            height: 20px; 
+            margin-right: 0.8rem; 
+            fill: currentColor;
+        }
+
+        @media (max-width: 768px) {
+            .nav-links {
+                display: none; 
+            }
+            
+            .hero-section {
+                padding: 7rem 1.5rem 3rem; 
+            }
+            
+            .instructions-container {
+                padding: 2.5rem 1.5rem;
+                margin: 2.5rem 1rem; 
+            }
+            
+            .instruction-step {
+                flex-direction: column;
+                text-align: center;
+                padding: 1.5rem;
+            }
+            
+            .step-number {
+                margin: 0 auto 1.2rem; 
+            }
+            
+            .features-grid {
+                grid-template-columns: 1fr;
+                margin: 4rem 1rem; 
+                gap: 2rem; 
+            }
+            
+            .feature-card {
+                padding: 2rem 1.5rem;
+            }
+            
+            .security-badges {
+                flex-direction: column;
+                align-items: center;
+                gap: 1.2rem; 
+            }
+            
+            .cta-button {
+                padding: 1.1rem 3rem; 
+                font-size: 1.05rem; 
+            }
+        }
+
+        @keyframes pulse { 
+            0%, 100% { transform: scale(1); box-shadow: 0 8px 15px rgba(var(--accent-purple-rgb),0.2); }
+            50% { transform: scale(1.03); box-shadow: 0 12px 25px rgba(var(--accent-purple-rgb),0.3); }
+        }
+
+        ::-webkit-scrollbar {
+            width: 10px; 
+        }
+
+        ::-webkit-scrollbar-track {
+            background: rgba(var(--corporate-gray-dark-rgb), 0.2); 
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: var(--accent-purple); 
+            border-radius: 5px; 
+            border: 2px solid transparent; 
+            background-clip: content-box;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: var(--accent-blue); 
+        }
+
+        .testimonials-section {
+            margin: 7rem auto; 
+            max-width: 1200px;
+            padding: 0 2rem;
+            text-align: center;
+        }
+
+        .section-title { 
+            font-size: 2.2rem; 
+            font-weight: 700; 
+            color: var(--text-primary);
+            margin-bottom: 3.5rem; 
+            position: relative;
+            letter-spacing: -0.01em;
+        }
+
+        .section-title::after { 
+            content: '';
+            position: absolute;
+            bottom: -12px; 
+            left: 50%;
+            transform: translateX(-50%);
+            width: 70px; 
+            height: 3px; 
+            background: var(--accent-purple);
+            border-radius: 3px;
+        }
+
+        .testimonials-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); 
+            gap: 2.5rem; 
+            margin-top: 2.5rem; 
+        }
+
+        .testimonial-card {
+            background: var(--glass-bg); 
+            backdrop-filter: blur(10px);
+            border-radius: 16px; 
+            padding: 2.2rem; 
+            border: 1px solid var(--glass-border);
+            transition: all 0.35s ease;
+            text-align: left;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.2); 
+        }
+
+        .testimonial-card:hover {
+            transform: translateY(-6px) scale(1.015); 
+            box-shadow: 0 12px 32px rgba(var(--accent-purple-rgb), 0.15); 
+            border-color: rgba(var(--accent-purple-rgb), 0.3);
+        }
+
+        .testimonial-content {
+            margin-bottom: 1.8rem; 
+        }
+
+        .testimonial-content p {
+            font-size: 1.05rem; 
+            line-height: 1.75; 
+            color: var(--text-secondary);
+            font-style: italic;
+            position: relative;
+            padding-left: 1.5rem; 
+        }
+        .testimonial-content p::before { 
+            content: '“';
+            position: absolute;
+            left: 0;
+            top: -0.2em;
+            font-size: 2em;
+            color: var(--accent-purple);
+            opacity: 0.5;
+        }
+
+
+        .testimonial-author {
+            display: flex;
+            align-items: center;
+            gap: 1.2rem; 
+        }
+
+        .author-avatar { 
+            width: 48px; 
+            height: 48px; 
+            border-radius: 50%;
+            background: var(--corporate-blue-dark); 
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.3rem; 
+            font-weight: 600;
+            color: var(--corporate-gray-light);
+            text-transform: uppercase; 
+        }
+
+        .author-info h4 {
+            color: var(--text-primary);
+            font-weight: 600;
+            font-size: 1.05rem; 
+            margin-bottom: 0.1rem; 
+        }
+
+        .author-info span {
+            color: var(--text-muted);
+            font-size: 0.85rem; 
+        }
+
+        .footer {
+            margin-top: 8rem; 
+            background: rgba(15, 23, 42, 0.7); 
+            backdrop-filter: blur(10px);
+            border-top: 1px solid var(--glass-border);
+            padding: 5rem 2rem 2.5rem; 
+        }
+
+        .footer-content {
+            max-width: 1280px; 
+            margin: 0 auto;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); 
+            gap: 2.5rem; 
+        }
+
+        .footer-section h3 { 
+            color: var(--text-primary);
+            font-size: 1.8rem; 
+            font-weight: 700;
+            margin-bottom: 1.2rem; 
+            display: flex;
+            align-items: center;
+        }
+         .footer-section h3::before { 
+            content: '🛡️';
+            margin-right: 0.5rem;
+            font-size: 1.5rem;
+        }
+
+
+        .footer-section h4 { 
+            color: var(--text-primary);
+            font-size: 1.05rem; 
+            font-weight: 600;
+            margin-bottom: 1rem; 
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--text-secondary); 
+        }
+
+        .footer-section p {
+            color: var(--text-muted); 
+            line-height: 1.7; 
+            font-size: 0.9rem;
+        }
+
+        .footer-section ul {
+            list-style: none;
+        }
+
+        .footer-section ul li {
+            margin-bottom: 0.6rem; 
+        }
+
+        .footer-section ul li a {
+            color: var(--text-muted); 
+            text-decoration: none;
+            transition: color 0.3s ease, padding-left 0.3s ease;
+            font-size: 0.9rem;
+            position: relative;
+        }
+
+        .footer-section ul li a:hover {
+            color: var(--text-primary);
+            padding-left: 5px; 
+        }
+         .footer-section ul li a:hover::before { 
+            content: '›';
+            position: absolute;
+            left: -5px;
+            color: var(--accent-purple);
+        }
+
+
+        .footer-bottom {
+            max-width: 1280px; 
+            margin: 4rem auto 0; 
+            padding-top: 2.5rem; 
+            border-top: 1px solid var(--glass-border);
+            text-align: center;
+            color: var(--text-muted);
+            font-size: 0.85rem; 
+        }
+
+        @media (max-width: 768px) {
+            .testimonials-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .testimonial-card {
+                padding: 2rem;
+            }
+            
+            .footer-content {
+                grid-template-columns: 1fr; 
+                gap: 2.5rem; 
+                text-align: center; 
+            }
+             .footer-section h3, .footer-section h4 {
+                justify-content: center; 
+            }
+        }
+
+        /* CSS del FAB original eliminado */
+
+        /* New FAB Alt Styles */
+        .fab-container-alt {
+            position: relative;
+            margin-bottom: 2rem;
+            display: flex;
+            justify-content: center;
+        }
+
+        .fab-alt {
+            background-color: transparent;
+            color: var(--accent-blue);
+            width: auto;
+            height: auto;
+            border: 1px solid var(--accent-blue);
+            border-radius: 30px;
+            box-shadow: none;
+            font-size: 1rem;
+            line-height: 1;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            outline: none;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0.8rem 1.5rem;
+        }
+
+        .fab-alt:hover {
+            background-color: rgba(var(--accent-blue-rgb), 0.1);
+            transform: scale(1.05);
+            box-shadow: 0 0 15px rgba(var(--accent-blue-rgb), 0.3);
+        }
+
+        .fab-alt-icon {
+            margin-right: 8px; /* Espacio entre el ícono y el texto */
+            font-size: 1.2rem; /* Ajustar si es necesario */
+            line-height: 1; /* Para mejor alineación vertical */
+        }
+
+        .fab-alt-text {
+            font-size: 1rem; /* Tamaño del texto */
+            line-height: 1; /* Para mejor alineación vertical */
+            font-weight: 500;
+        }
+        
+    </style>
+</head>
+<body>
+    <!-- Navegación -->
+    <nav class="navbar" id="navbar">
+        <div class="nav-container">
+            <a href="#" class="nav-logo">Vault</a>
+            <ul class="nav-links">
+                <li><a href="#inicio">Inicio</a></li>
+                <li><a href="#características">Características</a></li>
+                <li><a href="#seguridad">Seguridad</a></li>
+                <li><a href="#contacto">Contacto</a></li>
+            </ul>
+        </div>
+    </nav>
+
+    <!-- STARFIELD -->
+    <div id="starfield">
+        <div class="stars"></div>
+        <div class="stars2"></div>
+        <div class="stars3"></div>
+    </div>
+
+    <!-- SPACESHIPS -->
+    <div class="spaceship-container">
+        <div class="spaceship ship1"></div>
+        <div class="spaceship ship2"></div>
+    </div>
+    
+    <div class="hero-section" id="inicio">
+        <div class="hero-container">
+            <!-- El saludo se inyecta dinámicamente con JS justo aquí -->
+            <div class="fab-container-alt" id="fabContainerAlt">
+                <button class="fab-alt" id="fabButtonAlt" aria-label="Ingresar a Vault" onclick="window.open('https://vaul-navy.vercel.app/', '_blank')">
+                    <span class="fab-alt-icon">🔒</span>
+                    <span class="fab-alt-text">Ingresar a Vault</span>
+                </button>
+            </div>
+            <div class="logo-section">
+                <div class="logo">
+                    <svg viewBox="0 0 24 24">
+                        <path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4z"></path>
+                        <path d="M9 12l2 2 4-4" stroke="white" stroke-width="2" fill="none"></path>
+                    </svg>
+                </div>
+                
+                <div class="hero-pre-title">Seguridad Confiable, Diseño Impecable</div>
+                <h1 class="hero-title">Vault</h1>
+                <p class="hero-subtitle">
+                    El gestor de contraseñas más seguro y elegante del mundo. Protege tu vida digital con tecnología de encriptación de grado militar y diseño intuitivo.
+                </p>
+            </div>
+            
+            <div class="instructions-container">
+                <h2 class="instructions-title">¿Cómo empezar?</h2>
+                
+                <div class="instruction-step">
+                    <div class="step-number">1</div>
+                    <div class="step-content">
+                        <h3 class="step-title">Crea tu cuenta segura</h3>
+                        <p class="step-description">
+                            Regístrate con tu email personal y experimenta la tranquilidad de tener todas tus contraseñas protegidas con la mejor tecnología disponible.
+                        </p>
+                    </div>
+                </div>
+                
+                <div class="instruction-step">
+                    <div class="step-number">2</div>
+                    <div class="step-content">
+                        <h3 class="step-title">Define tu contraseña maestra</h3>
+                        <p class="step-description">
+                            Crea una contraseña única y robusta que será tu llave maestra. Con ella accederás a todo tu vault de forma segura e instantánea.
+                        </p>
+                    </div>
+                </div>
+                
+                <div class="instruction-step">
+                    <div class="step-number">3</div>
+                    <div class="step-content">
+                        <h3 class="step-title">¡Comienza a proteger tu mundo digital!</h3>
+                        <p class="step-description">
+                            Importa tus contraseñas existentes, genera nuevas ultra-seguras y disfruta de sincronización perfecta en todos tus dispositivos.
+                        </p>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="features-grid" id="características">
+                <div class="feature-card">
+                    <div class="feature-icon">
+                        <svg viewBox="0 0 24 24">
+                            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+                        </svg>
+                    </div>
+                    <h3 class="feature-title">Seguridad Inquebrantable</h3>
+                    <p class="feature-description">
+                        Protección con encriptación AES-256 de grado militar. Tus datos están más seguros que en bancos suizos, con arquitectura zero-knowledge que garantiza que solo tú puedes acceder a tu información.
+                    </p>
+                </div>
+                
+                <div class="feature-card">
+                    <div class="feature-icon">
+                        <svg viewBox="0 0 24 24">
+                            <path d="M13 10V3L4 14h7v7l9-11h-7z"></path>
+                        </svg>
+                    </div>
+                    <h3 class="feature-title">Generador Inteligente</h3>
+                    <p class="feature-description">
+                        IA avanzada que crea contraseñas prácticamente imposibles de descifrar. Personaliza longitud, caracteres especiales y cumple con cualquier política de seguridad corporativa.
+                    </p>
+                </div>
+                
+                <div class="feature-card">
+                    <div class="feature-icon">
+                        <svg viewBox="0 0 24 24">
+                            <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"></path>
+                        </svg>
+                    </div>
+                    <h3 class="feature-title">Sincronización Universal</h3>
+                    <p class="feature-description">
+                        Acceso instantáneo desde cualquier dispositivo. Sincronización en tiempo real entre móviles, tablets, computadoras y navegadores. Tu vault siempre contigo, donde lo necesites.
+                    </p>
+                </div>
+            </div>
+            
+            <div class="cta-section">
+                <h2 class="cta-title">Tu seguridad digital comienza aquí</h2>
+                <p class="cta-subtitle">
+                    Únete a millones de usuarios que confían en Vault para proteger su información más valiosa. Experimenta la tranquilidad de saber que tus datos están completamente seguros.
+                </p>
+                
+                <button class="cta-button" onclick="window.open('https://vaul-navy.vercel.app/', '_blank')">
+                    <span class="button-text">Iniciar Vault Gratis</span>
+                    <svg class="button-icon" viewBox="0 0 24 24">
+                        <path d="M5 12h14m-7-7l7 7-7 7"></path>
+                    </svg>
+                </button>
+                
+                <div class="security-badges" id="seguridad">
+                    <div class="security-badge">
+                        <svg viewBox="0 0 24 24">
+                            <path d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                        </svg>
+                        Certificado SSL/TLS
+                    </div>
+                    
+                    <div class="security-badge">
+                        <svg viewBox="0 0 24 24">
+                            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+                        </svg>
+                        Arquitectura Zero Knowledge
+                    </div>
+                    
+                    <div class="security-badge">
+                        <svg viewBox="0 0 24 24">
+                            <path d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                        </svg>
+                        Auditoría Independiente
+                    </div>
+                    
+                    <div class="security-badge">
+                        <svg viewBox="0 0 24 24">
+                            <path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4z"></path>
+                        </svg>
+                        Encriptación AES-256
+                    </div>
+                </div>
+            </div>
+
+            <!-- Sección de testimonios -->
+            <div class="testimonials-section">
+                <h2 class="section-title">Lo que dicen nuestros usuarios</h2>
+                <div class="testimonials-grid">
+                    <div class="testimonial-card">
+                        <div class="testimonial-content">
+                            <p>"Vault cambió completamente mi forma de manejar contraseñas. Nunca más me preocupo por la seguridad de mis cuentas."</p>
+                        </div>
+                        <div class="testimonial-author">
+                            <div class="author-avatar">👨‍💼</div>
+                            <div class="author-info">
+                                <h4>Carlos Mendoza</h4>
+                                <span>Director de TI</span>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="testimonial-card">
+                        <div class="testimonial-content">
+                            <p>"La sincronización es perfecta y la interfaz es increíblemente intuitiva. Lo recomiendo sin dudarlo."</p>
+                        </div>
+                        <div class="testimonial-author">
+                            <div class="author-avatar">👩‍💻</div>
+                            <div class="author-info">
+                                <h4>Ana García</h4>
+                                <span>Desarrolladora</span>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="testimonial-card">
+                        <div class="testimonial-content">
+                            <p>"Por fin puedo dormir tranquilo sabiendo que mis datos están protegidos con la mejor tecnología."</p>
+                        </div>
+                        <div class="testimonial-author">
+                            <div class="author-avatar">👨‍🎓</div>
+                            <div class="author-info">
+                                <h4>Miguel Torres</h4>
+                                <span>Consultor</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Footer -->
+            <footer class="footer" id="contacto">
+                <div class="footer-content" style="display: flex; flex-direction: column; align-items: center; text-align: center;">
+                    <div class="footer-section">
+                        <h3>Vault</h3>
+                        <p>Protegiendo tu mundo digital con la mejor tecnología de seguridad.</p>
+                    </div>
+                    <!-- Removed Producto, Empresa, Soporte sections -->
+                </div>
+                <div class="footer-bottom">
+                    <p>© 2025 Vault. Todos los derechos reservados. Az InnovationX</p>
+                </div>
+            </footer>
+        </div>
+    </div>
+    
+    <script>
+        // Navbar scroll effect
+        window.addEventListener('scroll', () => {
+            const navbar = document.getElementById('navbar');
+            if (!navbar) return;
+            if (window.scrollY > 80) { // Umbral más pequeño para el efecto
+                navbar.classList.add('scrolled');
+            } else {
+                navbar.classList.remove('scrolled');
+            }
+        });
+        
+        // Smooth scrolling para links de navegación
+        document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+            anchor.addEventListener('click', function (e) {
+                e.preventDefault();
+                const targetId = this.getAttribute('href');
+                const targetElement = document.querySelector(targetId);
+                
+                if (targetElement) {
+                    targetElement.scrollIntoView({
+                        behavior: 'smooth',
+                        block: 'start' // 'center' o 'end' pueden ser alternativas
+                    });
+                }
+            });
+        });
+        
+        // Intersection Observer para animaciones sutiles al hacer scroll
+        const animatedElements = document.querySelectorAll('.instruction-step, .feature-card, .testimonial-card, .hero-subtitle, .hero-title, .logo, .cta-button, .security-badge');
+
+        const observerOptions = {
+            threshold: 0.1, // Porcentaje del elemento visible para activar
+            rootMargin: '0px 0px -50px 0px' // Activar un poco antes de que entre completamente
+        };
+        
+        const observer = new IntersectionObserver((entries, observerRef) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    entry.target.style.opacity = '1'; 
+                    entry.target.style.transform = 'translateY(0) scale(1)'; 
+                    // observerRef.unobserve(entry.target); // Optional: if animation should only run once
+                } else {
+                    // Optional: Reset animation if element is scrolled out of view
+                    // entry.target.style.opacity = '0';
+                    // entry.target.style.transform = 'translateY(20px) scale(0.98)';
+                }
+            });
+        }, observerOptions);
+        
+        animatedElements.forEach(el => {
+            // Initialize elements to be animated as "before animation" state
+            // This is better than setting in CSS if JS is disabled (graceful degradation)
+            el.style.opacity = '0';
+            // Example starting transform, adjust based on your @keyframes
+            if (el.classList.contains('instruction-step')) {
+                 el.style.transform = 'translateX(-30px) scale(0.98)';
+            } else {
+                 el.style.transform = 'translateY(20px) scale(0.98)';
+            }
+            observer.observe(el);
+        });
+        
+        // === SALUDO DINÁMICO ===
+        (function() {
+            const USER_NAME_KEY = 'vaultUserName';
+
+            function getUserName() {
+                let userName = localStorage.getItem(USER_NAME_KEY);
+                if (!userName) {
+                    userName = prompt("Bienvenido/a a Vault. Por favor, ingresa tu nombre:");
+                    if (userName && userName.trim() !== '') {
+                        localStorage.setItem(USER_NAME_KEY, userName.trim());
+                    } else {
+                        userName = "Explorador Estelar"; // Default if no name is entered
+                    }
+                }
+                return userName;
+            }
+
+            function getGreeting(userName) {
+                const now = new Date();
+                const hour = now.getHours();
+                let greetingText = "";
+                if (hour >= 5 && hour < 12) greetingText = "Buenos días";
+                else if (hour >= 12 && hour < 19) greetingText = "Buenas tardes";
+                else greetingText = "Buenas noches";
+                return `${greetingText}, ${userName}! Listo para asegurar tu universo digital?`;
+            }
+
+            function insertGreeting(userName) {
+                const heroContainer = document.querySelector('.hero-container');
+                if (!heroContainer) return;
+                const logoSection = heroContainer.querySelector('.logo-section');
+                if (!logoSection) return;
+
+                if (heroContainer.querySelector('.dynamic-greeting')) {
+                    const greetingDiv = heroContainer.querySelector('.dynamic-greeting');
+                    greetingDiv.textContent = getGreeting(userName);
+                    return;
+                }
+
+                const greetingDiv = document.createElement('div');
+                greetingDiv.className = 'dynamic-greeting';
+                greetingDiv.setAttribute('aria-live', 'polite');
+                greetingDiv.textContent = getGreeting(userName);
+                heroContainer.insertBefore(greetingDiv, logoSection);
+            }
+
+            function updateGreeting(userName) {
+                const greetingDiv = document.querySelector('.dynamic-greeting');
+                if (!greetingDiv) return;
+                
+                const newGreetingText = getGreeting(userName);
+                if (greetingDiv.textContent !== newGreetingText) {
+                    greetingDiv.style.opacity = '0.3'; 
+                    setTimeout(() => {
+                        greetingDiv.textContent = newGreetingText;
+                        greetingDiv.style.opacity = '0.9'; 
+                    }, 250);
+                }
+            }
+
+            function initGreeting() {
+                const userName = getUserName();
+                insertGreeting(userName); 
+                setInterval(() => updateGreeting(userName), 60 * 1000 * 5); // Update every 5 mins
+            }
+
+            if (document.readyState === 'loading') {
+                document.addEventListener('DOMContentLoaded', initGreeting);
+            } else {
+                initGreeting(); 
+            }
+        })();
+        // === FIN SALUDO DINÁMICO ===
+
+        // === Código JS del FAB original eliminado ===
+
+
+        // Performance optimization para resize (opcional, pero bueno tenerlo)
+        let resizeTimer;
+        window.addEventListener('resize', () => {
+            document.body.classList.add('resizing');
+            clearTimeout(resizeTimer);
+            resizeTimer = setTimeout(() => {
+                document.body.classList.remove('resizing');
+            }, 250);
+        });
+
+    </script>
+</body>
+</html>
